@@ -1,0 +1,727 @@
+@import url("https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&display=swap");
+
+/* =========================================================
+   Robot sign-in screen — ported from sample/Create login robot.
+   The markup around the form is ours; the form itself is rendered
+   by Filament, so the second half of this file restyles Filament's
+   own field and button components to match the design.
+   ========================================================= */
+
+.robot-scene {
+  /* Light palette — the original sample. */
+  --paper: #f4efe5;
+  --dot: rgba(35, 37, 45, 0.07);
+  --ink: #23252d;
+  --ink-strong: rgba(35, 37, 45, 0.9);
+  --accent: #ff6b4b;
+  --accent-deep: #e5532f;
+  --teal: #2ec4b6;
+  --yellow: #ffc53d;
+  --shell: #fffdf8;
+  --screen: #23252d;
+  --screen-text: #f4efe5;
+  --eye: #fffdf8;
+  --muted: #9a948a;
+  --field: #faf7f0;
+  --field-border: rgba(35, 37, 45, 0.22);
+  --card-grad: linear-gradient(165deg, #fffefb 0%, #fdfaf3 45%, #f7f1e4 100%);
+  --shadow-hard: rgba(35, 37, 45, 0.9);
+  --shadow-soft: rgba(35, 37, 45, 0.16);
+  --meter-off: #3b3e49;
+  --btn-text: #fff;
+  --line: 2px solid var(--ink);
+  --turn: 0.65s cubic-bezier(0.5, -0.3, 0.25, 1.35);
+
+  color-scheme: light;
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  display: grid;
+  place-items: center;
+  padding: 110px 24px 70px;
+  font-family: "Sora", "Segoe UI", system-ui, sans-serif;
+  color: var(--ink);
+  background:
+    radial-gradient(var(--dot) 1.2px, transparent 1.3px) 0 0 / 24px 24px,
+    var(--paper);
+}
+
+/* Dark palette. The panel puts `.dark` on <html> — from the saved preference
+   or the system — so the sign-in screen turns over with it instead of staying
+   a bright island in front of a dark admin. Colours are the panel's cyan and
+   the portfolio's own surfaces, so the two read as one product.
+
+   The offset "hard shadow" is the one thing that cannot translate literally:
+   black on a near-black page is invisible, so on dark it becomes a low-alpha
+   cyan, which keeps the silhouette and matches the accent. */
+html.dark .robot-scene {
+  --paper: #09090b;
+  --dot: rgba(255, 255, 255, 0.06);
+  --ink: #f4f4f5;
+  --ink-strong: rgba(255, 255, 255, 0.22);
+  --accent: #22d3ee;
+  --accent-deep: #06b6d4;
+  --teal: #34d399;
+  --yellow: #fbbf24;
+  --shell: #1a2030;
+  --screen: #05070c;
+  --screen-text: #f4f4f5;
+  --eye: #e6fbff;
+  --muted: #8b8b93;
+  --field: #0d1220;
+  --field-border: rgba(255, 255, 255, 0.16);
+  --card-grad: linear-gradient(165deg, #171e2f 0%, #131a29 45%, #0f1422 100%);
+  --shadow-hard: rgba(34, 211, 238, 0.32);
+  --shadow-soft: rgba(34, 211, 238, 0.16);
+  --meter-off: #2a3040;
+  --btn-text: #06121f;
+
+  color-scheme: dark;
+}
+
+.robot-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+
+/* ---------- Robot ---------- */
+.robot {
+  position: relative;
+  z-index: 1;
+  margin-bottom: -16px;
+  animation: robot-float 4s ease-in-out infinite alternate;
+  perspective: 800px;
+}
+@keyframes robot-float {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-5px);
+  }
+}
+
+.antenna {
+  position: absolute;
+  top: -32px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 2;
+}
+.antenna-rod {
+  width: 4px;
+  height: 22px;
+  background: var(--ink);
+  border-radius: 2px;
+}
+.antenna-tip {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: var(--line);
+  order: -1;
+  margin-bottom: -2px;
+  position: relative;
+  animation: robot-bob 2.4s ease-in-out infinite;
+}
+.antenna-tip::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+}
+@keyframes robot-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+.robot[data-mood="excited"] .antenna-tip {
+  animation-duration: 0.4s;
+  background: var(--yellow);
+}
+.robot[data-mood="success"] .antenna-tip {
+  background: var(--teal);
+}
+
+.head3d {
+  width: 152px;
+  height: 140px;
+  perspective: 700px;
+  transform-style: preserve-3d;
+  transform: translateY(var(--hy, 0px)) scale(var(--hsc, 1)) rotateX(var(--rx, 0deg))
+    rotateY(var(--ry, 0deg));
+  transition: transform 0.25s ease-out;
+  will-change: transform;
+}
+.robot.is-hyped .head3d {
+  --hy: 5px;
+  --hsc: 1.04;
+}
+.robot.is-pressed .head3d {
+  --hy: 9px;
+  --hsc: 0.94;
+}
+
+.head {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform var(--turn);
+}
+.robot.is-turned .head {
+  transform: rotateY(180deg);
+}
+.robot.is-spinning .head {
+  animation: robot-victory 0.9s ease-in-out;
+}
+@keyframes robot-victory {
+  to {
+    transform: rotateY(360deg);
+  }
+}
+
+.ear {
+  position: absolute;
+  top: 48px;
+  width: 16px;
+  height: 40px;
+  background: var(--shell);
+  border: var(--line);
+  border-radius: 8px;
+  transform: translateZ(0);
+}
+.ear--l {
+  left: -10px;
+}
+.ear--r {
+  right: -10px;
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  border-radius: 34px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background: var(--shell);
+  border: var(--line);
+  box-shadow: 5px 6px 0 var(--shadow-soft);
+}
+.face--back {
+  transform: rotateY(180deg);
+  display: grid;
+  place-items: center;
+}
+
+.visor {
+  position: absolute;
+  inset: 22px 16px 20px;
+  background: var(--screen);
+  border-radius: 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  overflow: hidden;
+}
+
+.eyes {
+  display: flex;
+  gap: 28px;
+  transform: translate(var(--lx, 0px), var(--ly, 0px));
+  transition: transform 0.18s ease-out;
+}
+.eyes.blink .eye {
+  transform: scaleY(0.08);
+}
+.eye {
+  width: 19px;
+  height: 25px;
+  border-radius: 9px;
+  background: var(--eye);
+  transition: all 0.22s ease;
+}
+.robot[data-mood="happy"] .eye,
+.robot[data-mood="success"] .eye {
+  width: 25px;
+  height: 12px;
+  background: transparent;
+  border: 5px solid var(--eye);
+  border-bottom: none;
+  border-radius: 25px 25px 0 0;
+}
+.robot[data-mood="excited"] .eye {
+  transform: scale(1.2);
+  border-radius: 50%;
+  height: 21px;
+}
+.robot[data-mood="pressed"] .eye {
+  width: 24px;
+  height: 12px;
+  background: transparent;
+  border: 5px solid var(--eye);
+  border-top: none;
+  border-radius: 0 0 24px 24px;
+}
+
+.cheek {
+  position: absolute;
+  top: 59%;
+  width: 15px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.cheek--l {
+  left: 15px;
+}
+.cheek--r {
+  right: 15px;
+}
+.robot[data-mood="happy"] .cheek,
+.robot[data-mood="excited"] .cheek,
+.robot[data-mood="pressed"] .cheek,
+.robot[data-mood="success"] .cheek {
+  opacity: 0.9;
+}
+
+.mouth {
+  width: 15px;
+  height: 5px;
+  border-radius: 4px;
+  background: var(--eye);
+  transition: all 0.25s ease;
+}
+.robot[data-mood="watching"] .mouth {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.robot[data-mood="happy"] .mouth {
+  width: 30px;
+  height: 12px;
+  border-radius: 0 0 16px 16px;
+}
+.robot[data-mood="excited"] .mouth {
+  width: 22px;
+  height: 16px;
+  border-radius: 0 0 13px 13px;
+}
+.robot[data-mood="pressed"] .mouth {
+  width: 27px;
+  height: 15px;
+  border-radius: 0 0 14px 14px;
+}
+.robot[data-mood="success"] .mouth {
+  width: 38px;
+  height: 17px;
+  border-radius: 0 0 20px 20px;
+}
+
+/* Back of the head: the password meter */
+.panel {
+  width: 116px;
+  padding: 12px 10px 10px;
+  background: var(--screen);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.panel-lights {
+  display: flex;
+  gap: 6px;
+}
+.panel-lights i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: robot-bob 1.8s ease-in-out infinite;
+}
+.panel-lights i:nth-child(2) {
+  animation-delay: 0.3s;
+  background: var(--yellow);
+}
+.panel-lights i:nth-child(3) {
+  animation-delay: 0.6s;
+  background: var(--teal);
+}
+
+.meter {
+  display: flex;
+  gap: 5px;
+}
+.meter i {
+  width: 15px;
+  height: 20px;
+  border-radius: 4px;
+  background: var(--meter-off);
+  transition: background 0.25s ease;
+}
+.meter[data-lvl="1"] i.on {
+  background: #ff5c4d;
+}
+.meter[data-lvl="2"] i.on {
+  background: #ff9f43;
+}
+.meter[data-lvl="3"] i.on {
+  background: var(--yellow);
+}
+.meter[data-lvl="4"] i.on {
+  background: var(--teal);
+}
+
+.panel-label {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--screen-text);
+  white-space: nowrap;
+}
+
+/* ---------- Speech bubble ---------- */
+.bubble {
+  position: absolute;
+  bottom: calc(100% + 16px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--shell);
+  border: var(--line);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  padding: 9px 14px;
+  border-radius: 12px;
+  width: max-content;
+  max-width: 250px;
+  text-align: center;
+  box-shadow: 3px 3px 0 var(--shadow-hard);
+  z-index: 3;
+}
+.bubble::after {
+  content: "";
+  position: absolute;
+  top: calc(100% - 5px);
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  background: var(--shell);
+  border-right: var(--line);
+  border-bottom: var(--line);
+  transform: translateX(-50%) rotate(45deg);
+}
+.bubble.pop {
+  animation: robot-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes robot-pop {
+  from {
+    transform: translateX(-50%) scale(0.8);
+  }
+  to {
+    transform: translateX(-50%) scale(1);
+  }
+}
+
+/* ---------- Card ---------- */
+.robot-card {
+  position: relative;
+  z-index: 2;
+  width: min(370px, calc(100vw - 48px));
+  background: var(--card-grad);
+  border: var(--line);
+  border-radius: 20px;
+  padding: 36px 28px 40px;
+  box-shadow: 8px 9px 0 var(--shadow-hard);
+}
+
+.hand {
+  position: absolute;
+  top: -16px;
+  width: 44px;
+  height: 32px;
+  background:
+    linear-gradient(
+        90deg,
+        transparent 31%,
+        var(--ink-strong) 32%,
+        var(--ink-strong) 36%,
+        transparent 37%,
+        transparent 63%,
+        var(--ink-strong) 64%,
+        var(--ink-strong) 68%,
+        transparent 69%
+      )
+      0 12px / 100% calc(100% - 12px) no-repeat,
+    var(--shell);
+  border: var(--line);
+  border-radius: 9px 9px 14px 14px;
+  z-index: 3;
+  transition: transform 0.25s ease;
+}
+.hand--l {
+  left: 36px;
+}
+.hand--r {
+  right: 36px;
+}
+.robot.is-hyped ~ .robot-card .hand {
+  transform: translateY(-3px) scaleY(1.08);
+}
+
+.foot {
+  position: absolute;
+  bottom: -26px;
+  width: 54px;
+  height: 34px;
+  background: var(--shell);
+  border: var(--line);
+  border-radius: 9px 9px 14px 14px;
+  box-shadow: inset 0 -9px 0 var(--shadow-soft);
+  z-index: -1;
+}
+.foot--l {
+  left: 62px;
+}
+.foot--r {
+  right: 62px;
+}
+
+.robot-title {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.2px;
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.robot-card.shake {
+  animation: robot-shake 0.4s ease;
+}
+@keyframes robot-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-7px);
+  }
+  50% {
+    transform: translateX(6px);
+  }
+  75% {
+    transform: translateX(-3px);
+  }
+}
+
+.confetti {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  top: 0;
+  left: 0;
+  border-radius: 2px;
+  pointer-events: none;
+  z-index: 10;
+}
+
+/* =========================================================
+   Filament's own components, restyled to match the design.
+   ========================================================= */
+
+/* The simple layout centres and constrains its content; the scene wants the
+   whole viewport. */
+.fi-simple-layout:has(.robot-scene) .fi-simple-main-ctn,
+.fi-simple-layout:has(.robot-scene) .fi-simple-main {
+  max-width: none;
+  padding: 0;
+  margin: 0;
+  background: none;
+  box-shadow: none;
+  border: 0;
+}
+
+.robot-card .fi-fo-field {
+  margin-bottom: 14px;
+}
+.robot-card .fi-fo-field-label,
+.robot-card .fi-fo-field-label-content {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: var(--ink);
+}
+
+/* Field shell — the sample's .field */
+.robot-card .fi-input-wrp {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 14px;
+  background: var(--field);
+  border: 2px solid var(--field-border);
+  border-radius: 12px;
+  box-shadow: none;
+  outline: none;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s ease;
+}
+.robot-card .fi-input-wrp:focus-within {
+  border-color: var(--ink);
+  box-shadow: 3px 3px 0 var(--accent);
+  transform: translate(-1px, -1px);
+}
+.robot-card .fi-input {
+  background: transparent;
+  border: 0;
+  outline: none;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink);
+  padding-inline: 0;
+}
+.robot-card .fi-input::placeholder {
+  color: var(--muted);
+  font-weight: 500;
+}
+.robot-card .fi-input-wrp-actions .fi-icon-btn {
+  color: var(--muted);
+}
+.robot-card .fi-input-wrp-actions .fi-icon-btn:hover {
+  color: var(--ink);
+}
+
+/* Submit button — the sample's .btn */
+.robot-card .fi-sc-actions .fi-btn {
+  position: relative;
+  width: 100%;
+  min-height: 54px;
+  margin-top: 10px;
+  border: var(--line);
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--btn-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  box-shadow: 4px 5px 0 var(--shadow-hard);
+  transition:
+    transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.18s ease,
+    background 0.25s ease;
+}
+.robot-card .fi-sc-actions .fi-btn:hover,
+.robot-card .fi-sc-actions .fi-btn:focus-visible {
+  transform: translate(-2px, -2px);
+  background: var(--accent-deep);
+  box-shadow: 7px 8px 0 var(--shadow-hard);
+}
+.robot-card .fi-sc-actions .fi-btn:active {
+  transform: translate(3px, 4px);
+  box-shadow: 0 0 0 var(--shadow-hard);
+}
+
+/* One-time code boxes.
+   The component uses its own classes, not .fi-input-wrp, so it kept Filament's
+   default look: a white box with a 10%-opacity border — invisible against this
+   cream card. The child combinator matches Filament's own specificity so these
+   win regardless of stylesheet order. */
+.robot-card .fi-one-time-code-input-ctn {
+  display: flex;
+  width: 100%;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.robot-card .fi-one-time-code-input-ctn > .fi-one-time-code-input-digit {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+  height: 56px;
+  padding: 0;
+  background: var(--field);
+  border: 2px solid var(--field-border);
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--ink);
+  text-align: center;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s ease;
+}
+.robot-card .fi-one-time-code-input-ctn > .fi-one-time-code-input-digit:focus {
+  outline: none;
+  border-color: var(--ink);
+  box-shadow: 3px 3px 0 var(--accent);
+  transform: translate(-1px, -1px);
+}
+
+/* Checkbox, validation messages and the resend action */
+.robot-card .fi-fo-field-error-message,
+.robot-card .fi-fo-field-below-content {
+  font-size: 12px;
+  font-weight: 600;
+}
+.robot-card .fi-fo-field-error-message {
+  color: var(--accent-deep);
+}
+.robot-card .fi-checkbox-input {
+  accent-color: var(--accent);
+}
+.robot-card .fi-link {
+  color: var(--accent-deep);
+  font-weight: 700;
+}
+
+@media (max-width: 560px) {
+  .robot-scene {
+    padding-top: 96px;
+  }
+  .bubble {
+    max-width: 210px;
+    font-size: 12.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .robot,
+  .antenna-tip,
+  .panel-lights i {
+    animation: none;
+  }
+  .head3d,
+  .head,
+  .eyes {
+    transition: none;
+  }
+}
